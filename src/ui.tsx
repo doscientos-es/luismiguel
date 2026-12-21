@@ -20,7 +20,7 @@ import {
   Inbox,
   Search,
 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { date, time, type Event } from "./model";
 
 export { Button, IconButton };
@@ -623,6 +623,18 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    function dismissSheet(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (!document.querySelector('.nexo-modal [data-sheet-content][role="dialog"]')) return;
+      event.preventDefault();
+      onClose();
+    }
+    window.addEventListener("keydown", dismissSheet);
+    return () => window.removeEventListener("keydown", dismissSheet);
+  }, [open, onClose]);
+
   return (
     <ResponsiveDialog
       title={title}

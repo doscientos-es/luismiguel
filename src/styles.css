@@ -1311,6 +1311,11 @@ input[type="range"] {
 .nexo-modal {
   color: var(--ink);
 }
+.nexo-modal[data-slot="bottom-sheet"] [data-sheet-content] {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  max-height: min(81dvh, 39rem);
+}
 .nexo-modal .form,
 .search-dialog,
 .assistant-body,
