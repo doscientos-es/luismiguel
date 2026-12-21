@@ -1311,11 +1311,6 @@ input[type="range"] {
 .nexo-modal {
   color: var(--ink);
 }
-.nexo-modal[data-slot="bottom-sheet"] [data-sheet-content] {
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  max-height: min(81dvh, 39rem);
-}
 .nexo-modal .form,
 .search-dialog,
 .assistant-body,
@@ -1929,6 +1924,17 @@ input[type="range"] {
   .assistant-body,
   .recording {
     padding-inline: 10px;
+  }
+  [data-slot="nexo-dialog-overlay"] {
+    align-items: end;
+    padding: 0;
+  }
+  .nexo-modal {
+    max-height: 88dvh;
+    max-width: none;
+    padding: 14px 10px max(12px, env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+    gap: 8px;
   }
 }
 @media (max-width: 365px) {
