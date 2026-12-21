@@ -4,6 +4,7 @@ import {
   batchQty,
   billing,
   clientName,
+  clients,
   day,
   decisions,
   invoiceValue,
@@ -31,6 +32,67 @@ import {
 
 export function requireThat(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
+}
+
+export function registerOrder(
+  state: State,
+  input: Pick<Order, "client" | "office" | "kind" | "priority" | "lines" | "note">,
+  options: { source?: string; prospect?: string; allocate?: boolean } = {},
+) {
+  requireThat(
+    ["direccion", "comercial", "administracion"].includes(state.role),
+    "Tu perfil no puede registrar pedidos.",
+  );
+  requireThat(
+    clients.some((client) => client.id === input.client),
+    "Selecciona un cliente.",
+  );
+  requireThat(
+    input.lines.length &&
+      input.lines.every((line) => Number.isSafeInteger(line.qty) && line.qty > 0),
+    "Revisa las cantidades de las líneas.",
+  );
+  const prospect = state.prospects.find((item) => item.id === options.prospect);
+  requireThat(
+    !options.prospect || (prospect && !prospect.order),
+    "Esta solicitud ya se convirtió en pedido.",
+  );
+  const message = state.messages.find((item) => item.id === options.source);
+  requireThat(
+    !options.source || (message && !message.applied),
+    "La solicitud ya tiene un pedido asociado o no está disponible.",
+  );
+  const id = nextId("PV", state.orders);
+  const order: Order = {
+    ...input,
+    id,
+    date: day(),
+    seller: input.office === "01" ? "CM-014" : "CM-027",
+    decision: "pending",
+    bill: input.kind === "Prefacturado" || input.kind === "Reposición" ? "paid" : "shipped",
+    review: "",
+    wallet: "",
+    reserve: 0,
+    group: "",
+    selection: {},
+  };
+  state.orders.unshift(order);
+  if (prospect) prospect.order = id;
+  if (message) {
+    message.link = id;
+    message.applied = true;
+    message.read = true;
+  }
+  record(
+    state,
+    "Pedido confirmado · oficina " +
+      order.office +
+      (message ? " · " + message.channel + " " + message.id : ""),
+    id,
+    "comercial",
+  );
+  if (options.allocate) allocate(state, order);
+  return id;
 }
 
 export function task(state: State, label: string, role: Role, target: string, date = day()) {

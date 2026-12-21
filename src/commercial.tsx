@@ -84,6 +84,7 @@ import {
   hasOpenPicking,
   releasePick,
   requireThat,
+  registerOrder,
   saveDecision,
 } from "./workflows";
 
@@ -421,46 +422,18 @@ export function NewOrder({
   function create(form: FormData) {
     let id = "";
     const saved = update("Pedido registrado", (draft) => {
-      requireThat(
-        lines.length &&
-          lines.every((line) => Number.isInteger(line.qty) && line.qty > 0 && line.eta),
-        "Revisa cantidades y fechas de las líneas.",
+      id = registerOrder(
+        draft,
+        {
+          client,
+          kind,
+          lines,
+          office: str(form, "office"),
+          priority: Boolean(form.get("priority")),
+          note: str(form, "note"),
+        },
+        { source, prospect: prospect?.id, allocate: Boolean(form.get("allocate")) },
       );
-      requireThat(
-        !prospect || !draft.prospects.find((item) => item.id === prospect.id)?.order,
-        "Esta solicitud ya se convirtió en pedido.",
-      );
-      const message = draft.messages.find((item) => item.id === source);
-      requireThat(!message?.applied, "La solicitud ya tiene un pedido asociado.");
-      id = nextId("PV", draft.orders);
-      const office = str(form, "office");
-      const candidate: Order = {
-        id,
-        client,
-        date: day(),
-        office,
-        seller: office === "01" ? "CM-014" : "CM-027",
-        kind,
-        priority: Boolean(form.get("priority")),
-        lines,
-        decision: "pending",
-        bill: kind === "Prefacturado" || kind === "Reposición" ? "paid" : "shipped",
-        review: "",
-        note: str(form, "note"),
-        wallet: "",
-        reserve: 0,
-        group: "",
-        selection: {},
-      };
-      draft.orders.unshift(candidate);
-      if (prospect) draft.prospects.find((item) => item.id === prospect.id)!.order = id;
-      if (message) {
-        message.link = id;
-        message.applied = true;
-        message.read = true;
-      }
-      record(draft, "Pedido confirmado · oficina " + candidate.office, id, "comercial");
-      if (form.get("allocate")) allocate(draft, candidate);
     });
     if (saved) {
       if (onCreated) onCreated(id);

@@ -529,6 +529,22 @@ export function seed(): State {
     ],
     messages: [
       {
+        id: "MSG-1095",
+        name: "Eva Soler",
+        client: "c1",
+        channel: "WhatsApp",
+        subject: "Uniformes para la apertura de Barcelona",
+        text: "Buenos días, Lucía. Para el equipo nuevo de Barcelona necesitamos:\nPolo Atlas marino: S: 24, M: 60, L: 36.\nChaqueta Boreal grafito: M: 18, L: 12.\n¿Nos confirmáis qué puede salir primero? Gracias.",
+        link: "",
+        action: "Pedido",
+        ref: "POL-210",
+        qty: 150,
+        date: day() + "T10:42",
+        read: false,
+        replies: [],
+        applied: false,
+      },
+      {
         id: "MSG-1094",
         name: "Eva Soler",
         client: "c1",

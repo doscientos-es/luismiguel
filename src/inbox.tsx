@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { NewOrder } from "./commercial";
+import { WhatsAppOrder } from "./whatsapp-order";
 import {
   clientName,
   clients,
@@ -84,9 +85,19 @@ export function Inbox({ id = "", suffix }: { id?: string; suffix?: string }) {
     selected &&
     suffix === "pedido" &&
     selected.action === "Pedido" &&
-    !selected.applied &&
     canAct(state.role, "comercial", "administracion")
   ) {
+    if (selected.channel === "WhatsApp")
+      return (
+        <div className="wa-workbench-page">
+          <WhatsAppOrder
+            initial={selected.id}
+            back={() => void go(recordPath(selected.id))}
+            jump={(path) => void go(path)}
+          />
+        </div>
+      );
+    if (selected.applied) return <Go path={recordPath(selected.link)} label="Ver pedido" />;
     return (
       <NewOrder
         source={selected.id}
@@ -450,7 +461,9 @@ function MessageDetail({ message }: { message: Message }) {
               <strong>{proposal[message.action]}</strong>
               <small>
                 {message.action === "Pedido"
-                  ? message.qty + " ud · " + productName(message.ref)
+                  ? message.channel === "WhatsApp"
+                    ? "Revisar artículos y cantidades"
+                    : message.qty + " ud · " + productName(message.ref)
                   : message.link + " · Revisar antes de confirmar"}
               </small>
             </span>
