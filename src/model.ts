@@ -467,11 +467,11 @@ export function walletStats(state: State, wallet: Wallet) {
   return { total, reserved, consumed, available: rounded(total - reserved - consumed), orders };
 }
 export function nextId(prefix: string, rows: { id: string }[]) {
-  return (
-    prefix +
-    "-" +
-    String(1 + Math.max(1000, ...rows.map((row) => Number(row.id.split("-").at(-1)) || 0)))
-  );
+  const series = prefix + "-";
+  const latest = rows.reduce((id, row) => {
+    return row.id.startsWith(series) ? Math.max(id, Number(row.id.slice(series.length)) || 0) : id;
+  }, 1000);
+  return series + (latest + 1);
 }
 export function record(
   state: State,

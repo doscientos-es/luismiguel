@@ -1112,7 +1112,7 @@ function BankImport({ close }: { close: () => void }) {
                     close();
                 }}
               >
-                Importar {preview.length} movimientos
+                Importar {preview.length} {preview.length === 1 ? "movimiento" : "movimientos"}
               </Button>
             </div>
           </>
