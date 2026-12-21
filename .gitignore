@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-offline/
+dist-vercel/
+.tanstack/
+.vercel/
+artifacts/
+*.log
