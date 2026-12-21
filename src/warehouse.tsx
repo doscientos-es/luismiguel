@@ -1020,7 +1020,7 @@ export function Recording({ pick, close }: { pick: Picking; close: () => void })
     context.arc(363, 310, 18, 0, 2 * Math.PI);
     context.fill();
     context.fillStyle = "#d5ddd6";
-    context.font = "13px monospace";
+    context.font = '13px "Plus Jakarta Sans Variable", system-ui, sans-serif';
     context.fillText(camera(pick.station) + " / " + pick.station.toUpperCase(), 25, 30);
     context.fillText(
       new Date(Date.parse(pick.start) + position * 1000).toLocaleTimeString("es-ES"),

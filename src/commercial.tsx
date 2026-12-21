@@ -326,7 +326,7 @@ function OrderGrid({
           id: "client",
           label: "Cliente",
           sort: (item) => clientName(item.client),
-          cell: (item) => <strong className="regular">{clientName(item.client)}</strong>,
+          cell: (item) => clientName(item.client),
         },
         {
           id: "availability",

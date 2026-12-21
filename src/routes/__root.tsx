@@ -3,7 +3,7 @@ import { type ReactNode } from "react";
 import { Shell } from "../shell";
 import { WorkspaceProvider } from "../store";
 import "@doscientos/ui/styles.css";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "../styles.css";
 
 export const Route = createRootRoute({

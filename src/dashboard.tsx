@@ -86,9 +86,8 @@ export function Dashboard() {
     },
   ];
   const points = Array.from({ length: 7 }, (_, index) => {
-    const width = Math.ceil(range / 7);
-    const end = day(-(6 - index) * width);
-    const start = day(-(7 - index) * width);
+    const end = day(-Math.round(((6 - index) * range) / 7));
+    const start = day(-Math.round(((7 - index) * range) / 7));
     const entries = state.orders.filter(
       (item) => !item.cancelled && item.date > start && item.date <= end,
     );
@@ -258,8 +257,8 @@ export function Dashboard() {
                       }
                     >
                       <span className="bar-pair">
-                        <i style={{ height: Math.max(2, (point.orders / peak) * 100) + "%" }} />
-                        <i style={{ height: Math.max(2, (point.shipped / peak) * 100) + "%" }} />
+                        <i style={{ height: (point.orders / peak) * 100 + "%" }} />
+                        <i style={{ height: (point.shipped / peak) * 100 + "%" }} />
                       </span>
                       <small>{date(point.day)}</small>
                     </button>

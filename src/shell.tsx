@@ -112,11 +112,9 @@ export function Shell() {
   const brand = (
     <NavLink path="/" className="brand">
       <span className="brand-mark">
-        <Layers3 size={21} strokeWidth={2.25} />
+        <Layers3 size={21} strokeWidth={1.65} />
       </span>
-      <span>
-        Nexo <b>Textil</b>
-      </span>
+      <span>Nexo Textil</span>
     </NavLink>
   );
   const profile = (

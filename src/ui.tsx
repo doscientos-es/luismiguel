@@ -348,7 +348,7 @@ export function Grid<T extends { id: string }>({
       )}
       {rows.length ? (
         <>
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
             <Table aria-label={label}>
               <TableHeader>
                 <TableRow>
