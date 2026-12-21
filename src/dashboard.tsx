@@ -107,14 +107,10 @@ export function Dashboard() {
     month: "long",
     year: "numeric",
   }).format(new Date());
-  const context = isDirector
-    ? "Estado de la operación, prioridades y actividad por departamento."
-    : "Pendientes y actividad reciente de " + roles[state.role].toLowerCase() + ".";
   return (
     <>
       <Header
         title="Resumen operativo"
-        description={context}
         actions={
           <>
             <span className="date-control">
@@ -322,11 +318,7 @@ export function Dashboard() {
             )}
           </Panel>
         )}
-        <Panel
-          title="Requiere atención"
-          description="Acciones pendientes por departamento."
-          className="priority-panel"
-        >
+        <Panel title="Requiere atención" className="priority-panel">
           <div className="priority-list">
             {pipeline
               .filter((item) => canOpen(state.role, item.path.slice(1)))
@@ -353,11 +345,7 @@ export function Dashboard() {
       </div>
       <div className="dashboard-grid bottom-grid">
         {canOpen(state.role, "pedidos") ? (
-          <Panel
-            title="Pedidos en seguimiento"
-            description="Pedidos recientes con mercancía pendiente de servir."
-            action={<Go path="/pedidos" label="Ver pedidos" />}
-          >
+          <Panel title="Pedidos en seguimiento" action={<Go path="/pedidos" label="Ver pedidos" />}>
             <div className="order-preview">
               <div className="preview-head">
                 <span>Pedido / Cliente</span>

@@ -131,7 +131,6 @@ function PickingList() {
     <>
       <Header
         title="Almacén y picking"
-        description="Acoplamiento, preparación y trazabilidad por puesto de trabajo."
         actions={
           <NavLink className="secondary-link" path="/expediciones">
             Ver expediciones
@@ -374,7 +373,7 @@ function PickingDetail({ pick }: { pick: Picking }) {
     <>
       <Header
         title={pick.id}
-        description={clientName(pick.client) + " · " + pick.group}
+        subtitle={clientName(pick.client) + " · " + pick.group}
         back={back}
         badge={<Badge>{pick.status}</Badge>}
         actions={
@@ -655,10 +654,7 @@ function Shipments() {
   );
   return (
     <>
-      <Header
-        title="Expediciones"
-        description="Albaranes de salida, sesiones de picking y tratamiento de facturación."
-      />
+      <Header title="Expediciones" />
       <Panel>
         <Tabs
           value={view}
@@ -750,7 +746,7 @@ function ShipmentDetail({ shipment }: { shipment: Shipment }) {
     <>
       <Header
         title={shipment.id}
-        description={
+        subtitle={
           clientName(shipment.client) + " · " + shipment.order + " · " + date(shipment.date)
         }
         back={dispatchBack}

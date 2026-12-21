@@ -79,7 +79,6 @@ function Purchases() {
     <>
       <Header
         title="Compras y calidad"
-        description="Pedidos de proveedor, recepción física y validación de mercancía."
         actions={
           <>
             {canAct(state.role, "produccion") && (
@@ -593,7 +592,7 @@ function PurchaseDetail({ purchase }: { purchase: Purchase }) {
     <>
       <Header
         title={purchase.id}
-        description={purchase.supplier + " · " + productName(purchase.ref)}
+        subtitle={purchase.supplier + " · " + productName(purchase.ref)}
         back={back}
         badge={<Badge>{purchase.status}</Badge>}
         actions={
@@ -735,7 +734,7 @@ function ReceiptDetail({ receipt }: { receipt: Receipt }) {
     <>
       <Header
         title={receipt.id + " · " + receipt.doc}
-        description={purchase.supplier + " · " + productName(purchase.ref)}
+        subtitle={purchase.supplier + " · " + productName(purchase.ref)}
         badge={<Badge>{receipt.status}</Badge>}
         back={back}
         actions={

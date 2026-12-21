@@ -107,7 +107,6 @@ export function Inbox({ id = "", suffix }: { id?: string; suffix?: string }) {
     <>
       <Header
         title="Bandeja de entrada"
-        description="Conversaciones, avisos y tareas de tu espacio de trabajo."
         actions={
           view === "tasks" ? (
             <Button onPress={() => setDialog("task")}>
@@ -637,7 +636,6 @@ export function Incidents({ id = "" }: { id?: string }) {
     <>
       <Header
         title="Incidencias"
-        description="Reclamaciones, diferencias de recepción y acciones de resolución."
         actions={
           <Button onPress={() => setDialog(true)}>
             <Plus size={16} /> Nueva incidencia
@@ -742,7 +740,7 @@ function IssueDetail({ issue }: { issue: Issue }) {
     <>
       <Header
         title={issue.title}
-        description={
+        subtitle={
           issue.id + " · " + (issue.client ? clientName(issue.client) : "Operativa interna")
         }
         badge={<Badge>{issue.status}</Badge>}

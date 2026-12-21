@@ -11,7 +11,6 @@ export function Settings() {
     <>
       <Header
         title="Configuración"
-        description="Reglas comerciales, oficinas y permisos de trabajo."
         actions={
           <Button
             variant="outline"

@@ -151,7 +151,6 @@ function Orders() {
     <>
       <Header
         title="Pedidos"
-        description="Disponibilidad, autorizaciones y seguimiento de entregas."
         actions={
           canCreate && (
             <NavLink path="/pedidos/nuevo" className="primary-link">
@@ -470,15 +469,7 @@ export function NewOrder({
   }
   return (
     <>
-      <Header
-        title={prospect ? "Convertir " + prospect.id : "Nuevo pedido"}
-        description={
-          source
-            ? "Revisa la propuesta antes de confirmar el pedido."
-            : "Registra el pedido y revisa la disponibilidad de cada variante."
-        }
-        back={ordersBack}
-      />
+      <Header title={prospect ? "Convertir " + prospect.id : "Nuevo pedido"} back={ordersBack} />
       {prospect?.order ? (
         <Panel>
           <Empty
@@ -660,7 +651,7 @@ function OrderDetail({ order }: { order: Order }) {
     <>
       <Header
         title={order.id}
-        description={clientName(order.client) + " · " + order.kind + " · " + date(order.date)}
+        subtitle={clientName(order.client) + " · " + order.kind + " · " + date(order.date)}
         badge={<Badge>{status}</Badge>}
         back={ordersBack}
         actions={
@@ -1150,10 +1141,7 @@ function Clients() {
   const filter = useFilters();
   return (
     <>
-      <Header
-        title="Clientes"
-        description="Pedidos, comunicaciones y posición comercial en una sola ficha."
-      />
+      <Header title="Clientes" />
       <Panel>
         <Grid
           rows={clients.filter((item) => matches(filter.q, item.name, item.city, item.contact))}
@@ -1234,7 +1222,7 @@ function ClientDetail({ id }: { id: string }) {
     <>
       <Header
         title={client.name}
-        description={client.contact + " · " + client.city}
+        subtitle={client.contact + " · " + client.city}
         back={{ path: "/clientes", label: "Clientes" }}
         actions={
           <NavLink className="primary-link" path={"/pedidos/nuevo/" + id}>
@@ -1394,7 +1382,6 @@ function Wallets() {
     <>
       <Header
         title="Bolsas económicas"
-        description="Anticipos facturados, reservas de pedidos y consumos por entrega."
         actions={
           canAct(state.role, "administracion") && (
             <Button onPress={() => setOpen(true)}>
@@ -1534,7 +1521,7 @@ function WalletDetail({ id }: { id: string }) {
     <>
       <Header
         title={id}
-        description={
+        subtitle={
           clientName(wallet.client) + " · Oficina " + wallet.office + " · " + date(wallet.date)
         }
         back={{ path: "/bolsas", label: "Bolsas económicas" }}

@@ -94,7 +94,6 @@ function FinanceHome({ view }: { view: string }) {
     <>
       <Header
         title="Facturación y cobros"
-        description="Cotejo documental, contabilización y conciliación bancaria."
         actions={
           view === "banco" ? (
             <Button onPress={() => setDialog("bank")}>
@@ -657,7 +656,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
     <>
       <Header
         title={invoice.number}
-        description={
+        subtitle={
           invoice.type +
           " · " +
           (supplier ? invoice.party : clientName(invoice.party)) +
@@ -1136,7 +1135,7 @@ function BankDetail({ movement }: { movement: Movement }) {
     <>
       <Header
         title={movement.id}
-        description={movement.description}
+        subtitle={movement.description}
         badge={<Badge>{movement.matched ? "Conciliado" : "Pendiente"}</Badge>}
         back={{ path: "/administracion/banco", label: "Conciliación bancaria" }}
         actions={

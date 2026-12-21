@@ -111,7 +111,6 @@ function Planner() {
     <>
       <Header
         title="Producción"
-        description="Planificación de órdenes, materiales y entregas de taller."
         actions={
           <>
             <NavLink path="/produccion/necesidades" className="secondary-link">
@@ -306,7 +305,6 @@ function Needs() {
     <>
       <Header
         title="Necesidades de fabricación"
-        description="Demanda confirmada, cobertura y oportunidades por variante."
         back={back}
         actions={
           <NavLink path={"/produccion/nuevo/" + ref} className="primary-link">
@@ -434,11 +432,7 @@ function NewBatch({ initialRef }: { initialRef?: string }) {
   }));
   return (
     <>
-      <Header
-        title="Nueva orden de fabricación"
-        description="Define lotes, escandallo y talleres antes de publicar la orden."
-        back={back}
-      />
+      <Header title="Nueva orden de fabricación" back={back} />
       <div className="detail-grid">
         <Panel title="Plan de fabricación">
           <div className="panel-body">
@@ -610,7 +604,7 @@ function BatchDetail({ batch }: { batch: Batch }) {
     <>
       <Header
         title={batch.id + " · " + productName(batch.ref)}
-        description={batch.ref + " · " + batch.color + " · " + qty + " unidades"}
+        subtitle={batch.ref + " · " + batch.color + " · " + qty + " unidades"}
         back={back}
         badge={<Badge>{batch.phase}</Badge>}
         actions={
@@ -949,11 +943,7 @@ function Workshops() {
   );
   return (
     <>
-      <Header
-        title="Carga de talleres"
-        description="Órdenes asignadas, existencias en tránsito y entregas previstas."
-        back={back}
-      />
+      <Header title="Carga de talleres" back={back} />
       <div className="stats-grid">
         {workshops.map((name) => (
           <button

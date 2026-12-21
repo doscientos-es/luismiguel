@@ -75,13 +75,13 @@ export function useFilters() {
 }
 export function Header({
   title,
-  description,
+  subtitle,
   actions,
   back,
   badge,
 }: {
   title: string;
-  description?: string;
+  subtitle?: string;
   actions?: ReactNode;
   back?: { path: string; label: string };
   badge?: ReactNode;
@@ -100,7 +100,7 @@ export function Header({
             <h1>{title}</h1>
             {badge}
           </div>
-          {description && <p>{description}</p>}
+          {subtitle && <p>{subtitle}</p>}
         </div>
         {actions && <div className="heading-actions">{actions}</div>}
       </div>
@@ -615,6 +615,7 @@ export function Modal({
   onClose,
   children,
   wide,
+  className = "",
 }: {
   title: string;
   description?: string;
@@ -622,6 +623,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   return (
     <Dialog
@@ -632,7 +634,7 @@ export function Modal({
         if (!value) onClose();
       }}
       size={wide ? "lg" : "md"}
-      className="nexo-modal"
+      className={"nexo-modal " + className}
       overlaySlot="nexo-dialog-overlay"
     >
       {children}

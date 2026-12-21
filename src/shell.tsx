@@ -6,13 +6,12 @@ import {
   ChevronDown,
   ChevronRight,
   CircleAlert,
-  Command,
-  Layers3,
   Menu,
   Search,
   Sparkles,
 } from "lucide-react";
 import { useEffect, useState, type MouseEvent } from "react";
+import { Assistant } from "./assistant";
 import { clientName, clients, people, productName, roles, type Role } from "./model";
 import { canOpen, recordPath, sections, visibleRecord } from "./navigation";
 import { useWorkspace } from "./store";
@@ -111,10 +110,7 @@ export function Shell() {
   }
   const brand = (
     <NavLink path="/" className="brand">
-      <span className="brand-mark">
-        <Layers3 size={21} strokeWidth={1.65} />
-      </span>
-      <span>Nexo Textil</span>
+      Nexo Textil
     </NavLink>
   );
   const profile = (
@@ -344,7 +340,9 @@ export function Shell() {
           </Button>
         </div>
       </Modal>
-      {dialog === "assistant" && <Assistant onClose={() => setDialog("")} jump={jump} />}
+      {dialog === "assistant" && (
+        <Assistant key={state.role} pathname={location} onClose={() => setDialog("")} jump={jump} />
+      )}
       {notice && (
         <div
           className={"toast " + (notice.error ? "error" : "")}
@@ -355,180 +353,5 @@ export function Shell() {
         </div>
       )}
     </UiMessagesProvider>
-  );
-}
-
-function Assistant({ onClose, jump }: { onClose: () => void; jump: (path: string) => void }) {
-  const { state } = useWorkspace();
-  const [question, setQuestion] = useState("");
-  const [submitted, setSubmitted] = useState("");
-  const orders = canOpen(state.role, "pedidos")
-    ? state.orders.filter(
-        (item) =>
-          matches(submitted, item.id) ||
-          submitted.toLowerCase().includes(item.id.toLowerCase()) ||
-          submitted.toLowerCase().includes(clientName(item.client).toLowerCase()),
-      )
-    : [];
-  const batch = canOpen(state.role, "produccion")
-    ? state.batches.find(
-        (item) =>
-          submitted.toLowerCase().includes(item.id.toLowerCase()) ||
-          submitted.toLowerCase().includes(productName(item.ref).toLowerCase()),
-      )
-    : undefined;
-  const documents = [
-    ...state.invoices,
-    ...state.shipments,
-    ...state.receipts,
-    ...state.picks,
-  ].filter((item) => visibleRecord(state, item.id) && submitted.toUpperCase().includes(item.id));
-  const shortcuts = [
-    ...(canOpen(state.role, "pedidos") ? ["Estado de PV-1048", "Pedidos de Nordic Workwear"] : []),
-    ...(canOpen(state.role, "produccion")
-      ? ["Necesidades de fabricación", "Previsión de OF-3024"]
-      : []),
-    ...(canOpen(state.role, "bolsas") ? ["Saldo de Nordic Workwear"] : []),
-    "Tareas pendientes",
-  ];
-  const balance =
-    canOpen(state.role, "bolsas") && /saldo|bolsa/i.test(submitted)
-      ? state.wallets.filter((item) =>
-          submitted.toLowerCase().includes(clientName(item.client).toLowerCase()),
-        )
-      : [];
-  return (
-    <Modal title="Asistente de operaciones" open onClose={onClose} wide>
-      <div className="assistant-body">
-        <div className="assistant-intro">
-          <span className="metric-icon moss">
-            <Sparkles size={20} />
-          </span>
-          <p>Consulta pedidos, fechas y documentos de tu espacio de trabajo.</p>
-        </div>
-        <div className="chips">
-          {shortcuts.map((label) => (
-            <Button
-              key={label}
-              size="sm"
-              variant="outline"
-              onPress={() => {
-                setQuestion(label);
-                setSubmitted(label);
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        {submitted && (
-          <section className="assistant-answer" aria-live="polite">
-            <strong>{submitted}</strong>
-            {balance.length ? (
-              balance.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="search-result"
-                  onClick={() => jump(recordPath(item.id))}
-                >
-                  <span>
-                    <strong>
-                      {clientName(item.client)} · {item.id}
-                    </strong>
-                    <small>Consultar saldo, reservas y entregas</small>
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
-              ))
-            ) : orders.length ? (
-              orders.slice(0, 6).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="search-result"
-                  onClick={() => jump(recordPath(item.id))}
-                >
-                  <span>
-                    <strong>
-                      {item.id} · {clientName(item.client)}
-                    </strong>
-                    <small>
-                      {item.lines.reduce((sum, line) => sum + line.allocated, 0)} unidades acopladas
-                      ·{" "}
-                      {item.lines
-                        .map((line) => line.eta)
-                        .filter(Boolean)
-                        .join(" / ")}
-                    </small>
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
-              ))
-            ) : batch ? (
-              <p>
-                {batch.id} · {productName(batch.ref)} · {batch.phase} · {batch.eta}{" "}
-                <Button size="sm" variant="outline" onPress={() => jump(recordPath(batch.id))}>
-                  Ver orden
-                </Button>
-              </p>
-            ) : documents.length ? (
-              documents.map((item) => (
-                <Button
-                  key={item.id}
-                  size="sm"
-                  variant="outline"
-                  onPress={() => jump(recordPath(item.id))}
-                >
-                  {item.id}
-                </Button>
-              ))
-            ) : /fabricaci|producci/i.test(submitted) && canOpen(state.role, "produccion") ? (
-              <p>
-                Consulta la cobertura de demanda por talla y prepara una orden.{" "}
-                <Button size="sm" variant="outline" onPress={() => jump("/produccion/necesidades")}>
-                  Abrir necesidades
-                </Button>
-              </p>
-            ) : /tarea|incidencia/i.test(submitted) ? (
-              <p>
-                {
-                  state.tasks.filter(
-                    (item) =>
-                      !item.done && (state.role === "direccion" || state.role === item.role),
-                  ).length
-                }{" "}
-                tareas pendientes en tu perfil.{" "}
-                <Button size="sm" variant="outline" onPress={() => jump("/bandeja/tareas")}>
-                  Abrir tareas
-                </Button>
-              </p>
-            ) : (
-              <p>
-                No he encontrado una referencia en tu espacio. Prueba con un número de pedido,
-                albarán u orden de fabricación.
-              </p>
-            )}
-          </section>
-        )}
-        <form
-          className="assistant-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (question.trim()) setSubmitted(question.trim());
-          }}
-        >
-          <input
-            aria-label="Pregunta"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Pregunta por un pedido o documento"
-          />
-          <Button type="submit">
-            <Command size={15} /> Consultar
-          </Button>
-        </form>
-      </div>
-    </Modal>
   );
 }
