@@ -259,6 +259,7 @@ export type Receipt = {
   id: string;
   doc: string;
   file: string;
+  original?: string;
   purchase: string;
   date: string;
   declared: number;
@@ -310,6 +311,7 @@ export type Invoice = {
   status: "En revisión" | "Con diferencias" | "Validada" | "Contabilizada" | "Emitida";
   docs: string[];
   file: string;
+  original?: string;
   note: string;
   paid: boolean;
 };

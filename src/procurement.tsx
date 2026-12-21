@@ -36,7 +36,9 @@ import {
   Modal,
   NavLink,
   num,
+  OriginalDocument,
   Panel,
+  readOriginals,
   SearchBox,
   Stat,
   str,
@@ -417,7 +419,9 @@ function ScanReceipt({ close, initial }: { close: () => void; initial?: string }
   const go = useGo();
   const candidates = state.purchases.filter((item) => item.status === "Emitido");
   const [purchaseId, setPurchase] = useState(initial ?? candidates[0]?.id ?? "");
-  const [file, setFile] = useState("");
+  const [original, setOriginal] = useState<{ name: string; data: string }>();
+  const [fileError, setFileError] = useState("");
+  const file = original?.name ?? "";
   const [phase, setPhase] = useState(1);
   const [doc, setDoc] = useState("");
   const purchase = candidates.find((item) => item.id === purchaseId);
@@ -444,7 +448,13 @@ function ScanReceipt({ close, initial }: { close: () => void; initial?: string }
           description="Emite un pedido de proveedor antes de registrar la recepción."
         />
       ) : phase === 1 ? (
-        <Form submit="Revisar lectura" cancel={close} onSubmit={() => setPhase(2)}>
+        <Form
+          submit="Revisar lectura"
+          cancel={close}
+          onSubmit={() => {
+            if (!fileError) setPhase(2);
+          }}
+        >
           <label className="upload-field">
             <ScanLine size={22} />
             <strong>{file || "Seleccionar PDF o imagen"}</strong>
@@ -453,20 +463,33 @@ function ScanReceipt({ close, initial }: { close: () => void; initial?: string }
               type="file"
               aria-label="Albarán original"
               accept=".pdf,image/*"
-              onChange={(event) => {
-                const name = event.target.files?.[0]?.name ?? "";
-                setFile(name);
-                const match = candidates.find((item) => name.toUpperCase().includes(item.id));
-                if (match) setPurchase(match.id);
-                setDoc(
-                  name
-                    .replace(/\.[^.]+$/, "")
-                    .replaceAll("_", "-")
-                    .toUpperCase(),
-                );
+              onChange={async (event) => {
+                const files = Array.from(event.target.files ?? []);
+                setFileError("Leyendo documento…");
+                try {
+                  const [item] = await readOriginals(files);
+                  setOriginal(item);
+                  const name = item?.name ?? "";
+                  const match = candidates.find((candidate) =>
+                    name.toUpperCase().includes(candidate.id),
+                  );
+                  if (match) setPurchase(match.id);
+                  setDoc(
+                    name
+                      .replace(/\.[^.]+$/, "")
+                      .replaceAll("_", "-")
+                      .toUpperCase(),
+                  );
+                  setFileError("");
+                } catch (error) {
+                  setFileError(
+                    error instanceof Error ? error.message : "No se pudo leer el documento.",
+                  );
+                }
               }}
             />
           </label>
+          {fileError && <p role="status">{fileError}</p>}
           <Field
             key={purchaseId}
             label="Pedido de proveedor"
@@ -506,6 +529,7 @@ function ScanReceipt({ close, initial }: { close: () => void; initial?: string }
                   id,
                   doc: reference,
                   file,
+                  original: original?.data,
                   purchase: selected.id,
                   date: str(form, "date"),
                   declared: num(form, "declared"),
@@ -819,7 +843,10 @@ function ReceiptDetail({ receipt }: { receipt: Receipt }) {
                   "Pedido de proveedor",
                   <NavLink path={recordPath(purchase.id)}>{purchase.id}</NavLink>,
                 ],
-                ["Documento original", receipt.file || receipt.doc],
+                [
+                  "Documento original",
+                  <OriginalDocument name={receipt.file || receipt.doc} data={receipt.original} />,
+                ],
                 ["Fecha", date(receipt.date)],
                 ...(purchase.batch
                   ? [

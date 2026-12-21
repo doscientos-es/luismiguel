@@ -3,7 +3,8 @@
   "buildCommand": "pnpm build",
   "outputDirectory": "dist-vercel",
   "headers": [
-    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/Nexo-Textil.html", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=Nexo-Textil.html" }] }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

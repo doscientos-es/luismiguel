@@ -1068,6 +1068,7 @@ export function Recording({ pick, close }: { pick: Picking; close: () => void })
             <div className="play-controls">
               <Button
                 size="sm"
+                autoFocus
                 onPress={() => {
                   if (position === seconds) setPosition(0);
                   setPlay(!play || position === seconds);

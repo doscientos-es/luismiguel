@@ -675,6 +675,33 @@ export function Callout({ children, tone = "amber" }: { children: ReactNode; ton
 }
 export const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 export const num = (form: FormData, key: string) => Number(form.get(key) ?? 0);
+
+export async function readOriginals(files: File[]) {
+  if (files.reduce((sum, file) => sum + file.size, 0) > 1_000_000) {
+    throw new Error("Selecciona hasta 1 MB de documentos por carga.");
+  }
+  return Promise.all(
+    files.map(
+      (file) =>
+        new Promise<{ name: string; data: string }>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve({ name: file.name, data: String(reader.result) });
+          reader.onerror = () => reject(new Error("No se pudo leer " + file.name + "."));
+          reader.readAsDataURL(file);
+        }),
+    ),
+  );
+}
+
+export function OriginalDocument({ name, data }: { name: string; data?: string }) {
+  return data ? (
+    <a href={data} download={name}>
+      {name}
+    </a>
+  ) : (
+    <>{name || "—"}</>
+  );
+}
 export function download(name: string, data: string, type = "text/csv;charset=utf-8") {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const link = document.createElement("a");

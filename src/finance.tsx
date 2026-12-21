@@ -38,7 +38,9 @@ import {
   Modal,
   NavLink,
   num,
+  OriginalDocument,
   Panel,
+  readOriginals,
   RowLink,
   SearchBox,
   Stat,
@@ -455,7 +457,9 @@ function InvoiceGrid({
 function InvoiceScan({ close }: { close: () => void }) {
   const { state, update } = useWorkspace();
   const go = useGo();
-  const [files, setFiles] = useState<string[]>([]);
+  const [originals, setOriginals] = useState<{ name: string; data: string }[]>([]);
+  const [fileError, setFileError] = useState("");
+  const files = originals.map((item) => item.name);
   const [party, setParty] = useState(suppliers[0]);
   const [docs, setDocs] = useState<string[]>([]);
   const receipts = state.receipts.filter(
@@ -475,6 +479,7 @@ function InvoiceScan({ close }: { close: () => void }) {
       <Form
         submit="Guardar en bandeja de revisión"
         onSubmit={(form) => {
+          if (fileError) return;
           let first = "";
           if (
             update("Documentos incorporados a facturación", (draft) => {
@@ -511,6 +516,7 @@ function InvoiceScan({ close }: { close: () => void }) {
                   vat: num(form, "vat"),
                   docs: linked,
                   file: files[index] ?? "",
+                  original: originals[index]?.data,
                   note: str(form, "note"),
                   status: "En revisión",
                   paid: false,
@@ -536,11 +542,21 @@ function InvoiceScan({ close }: { close: () => void }) {
             type="file"
             accept=".pdf,image/*"
             multiple
-            onChange={(event) =>
-              setFiles(Array.from(event.target.files ?? []).map((file) => file.name))
-            }
+            onChange={async (event) => {
+              const picked = Array.from(event.target.files ?? []);
+              setFileError("Leyendo documentos…");
+              try {
+                setOriginals(await readOriginals(picked));
+                setFileError("");
+              } catch (error) {
+                setFileError(
+                  error instanceof Error ? error.message : "No se pudieron leer los documentos.",
+                );
+              }
+            }}
           />
         </label>
+        {fileError && <p role="status">{fileError}</p>}
         <div className="fields">
           <Field
             label="Proveedor"
@@ -733,7 +749,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
                 ["Total", money(invoiceValue(invoice))],
                 ["Vencimiento", date(invoice.due)],
                 ["Estado de pago", invoice.paid ? "Conciliado" : "Pendiente"],
-                ["Original", invoice.file || "—"],
+                ["Original", <OriginalDocument name={invoice.file} data={invoice.original} />],
                 ["Observaciones", invoice.note || "—"],
               ]}
             />
