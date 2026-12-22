@@ -1,13 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { seed } from "./seed";
-import { extractWhatsAppLines, projectWhatsAppLines } from "./whatsapp-order-model";
+import { extractOrderLines, inferOrderClient, projectOrderLines } from "./whatsapp-order-model";
 import { registerOrder } from "./workflows";
 
 describe("Pedidos desde WhatsApp", () => {
+  it("interpreta texto libre, reconoce el cliente y conserva las cantidades de cada talla", () => {
+    const text =
+      "Para Nordic Workwear: 30 polos Atlas talla M y 20 talla L, 8 chaquetas Boreal talla S";
+    expect(inferOrderClient(text)).toBe("c1");
+    const result = extractOrderLines({ text });
+    expect(result.unresolved).toEqual([]);
+    expect(result.lines.map(({ ref, size, qty }) => [ref, size, qty])).toEqual([
+      ["POL-210", "M", 30],
+      ["POL-210", "L", 20],
+      ["CHA-180", "S", 8],
+    ]);
+  });
   it("extrae cinco variantes y conserva el fragmento original por línea", () => {
     const state = seed();
     const message = state.messages.find((item) => item.id === "MSG-1095")!;
-    const result = extractWhatsAppLines(message);
+    const result = extractOrderLines(message);
     expect(result.unresolved).toEqual([]);
     expect(result.lines.map(({ ref, size, qty }) => [ref, size, qty])).toEqual([
       ["POL-210", "S", 24],
@@ -18,7 +30,7 @@ describe("Pedidos desde WhatsApp", () => {
     ]);
     expect(result.lines.every((row) => message.text.includes(row.evidence))).toBe(true);
     expect(
-      extractWhatsAppLines(state.messages.find((item) => item.id === "MSG-1094")!).lines[0],
+      extractOrderLines(state.messages.find((item) => item.id === "MSG-1094")!).lines[0],
     ).toMatchObject({ ref: "POL-210", size: "M", qty: 120 });
   });
 
@@ -26,12 +38,12 @@ describe("Pedidos desde WhatsApp", () => {
     const state = seed();
     const original = state.messages[0];
     expect(
-      extractWhatsAppLines({ ...original, text: "Atlas M: 20 y Boreal L: 10" }).unresolved,
+      extractOrderLines({ ...original, text: "Atlas M: 20 y Boreal L: 10" }).unresolved,
     ).toHaveLength(1);
-    const rows = extractWhatsAppLines({ ...original, text: "Polo Atlas: M: 40; M: 40" }).lines;
+    const rows = extractOrderLines({ ...original, text: "Polo Atlas: M: 40; M: 40" }).lines;
     expect(rows).toHaveLength(2);
     state.stock["POL-210|Marino|M"] = 45;
-    expect(projectWhatsAppLines(state, rows).map((row) => row.immediate)).toEqual([40, 5]);
+    expect(projectOrderLines(state, rows).map((row) => row.immediate)).toEqual([40, 5]);
   });
 
   it("proyecta sin mutar y confirma una sola vez con referencia de origen y acoplamiento", () => {
@@ -39,7 +51,7 @@ describe("Pedidos desde WhatsApp", () => {
     const message = state.messages.find((item) => item.id === "MSG-1095")!;
     const count = state.orders.length;
     const stockBefore = { ...state.stock };
-    const rows = projectWhatsAppLines(state, extractWhatsAppLines(message).lines);
+    const rows = projectOrderLines(state, extractOrderLines(message).lines);
     expect(state.orders).toHaveLength(count);
     expect(state.stock).toEqual(stockBefore);
     const input = {

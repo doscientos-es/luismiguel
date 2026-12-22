@@ -326,7 +326,7 @@ export type Movement = {
 export type Message = {
   id: string;
   name: string;
-  channel: "WhatsApp" | "Teams" | "Correo";
+  channel: "WhatsApp" | "Teams" | "Correo" | "Texto pegado";
   subject: string;
   text: string;
   date: string;

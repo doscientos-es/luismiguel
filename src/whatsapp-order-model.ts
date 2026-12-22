@@ -1,4 +1,4 @@
-import { day, products, sizes, stockKey, type Message, type State } from "./model";
+import { clients, day, products, sizes, stockKey, type State } from "./model";
 import { newLine } from "./seed";
 
 export type DraftLine = { id: string; ref: string; size: string; qty: number; evidence: string };
@@ -8,15 +8,26 @@ const normalize = (value: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 const variant = "(xxl|xl|xs|s|m|l)";
+export function orderTextFragments(text: string) {
+  return text
+    .split(/[\n;]+|\s*[,]?\s+\by\s+(?=\d+\s)|,\s*(?=\d+\s)/i)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
 
-export function extractWhatsAppLines(message: Message) {
+export function inferOrderClient(text: string) {
+  const content = normalize(text);
+  const matches = clients.filter(
+    (item) => content.includes(normalize(item.name)) || content.includes(normalize(item.contact)),
+  );
+  return matches.length === 1 ? matches[0].id : "";
+}
+
+export function extractOrderLines(message: { text: string }) {
   const lines: DraftLine[] = [];
   const unresolved: string[] = [];
   let inheritedRef = "";
-  for (const fragment of message.text
-    .split(/[\n;]+/)
-    .map((line) => line.trim())
-    .filter(Boolean)) {
+  for (const fragment of orderTextFragments(message.text)) {
     const text = normalize(fragment);
     const matches = products.filter(
       (item) =>
@@ -30,9 +41,17 @@ export function extractWhatsAppLines(message: Message) {
     }
     const product = matches[0];
     if (product) inheritedRef = product.id;
+    const explicitSku = /\b[a-z]{3}-\d{3}\b/.test(text);
+    if (explicitSku && !product) {
+      unresolved.push(fragment);
+      inheritedRef = "";
+      continue;
+    }
     const input = text.replace(/\b[a-z]{3}-\d{3}\b/g, "");
     const pairs = [
-      ...input.matchAll(new RegExp("\\b(?:talla\\s+)?" + variant + "\\s*[:=x-]\\s*(\\d+)\\b", "g")),
+      ...input.matchAll(
+        new RegExp("\\b(?:talla\\s+)?" + variant + "(?:\\s*[:=x-]\\s*|\\s+)(\\d+)\\b", "g"),
+      ),
     ].map((match) => ({ size: match[1].toUpperCase(), qty: Number(match[2]) }));
     if (!pairs.length) {
       for (const match of input.matchAll(
@@ -49,7 +68,9 @@ export function extractWhatsAppLines(message: Message) {
       const qty = input.match(
         /\b(\d+)\s*(?:uds?\.?|unidades|polos?|chaquetas?|pantalones?|camisetas?|sudaderas?)\b/,
       );
-      if (size && qty) pairs.push({ size: size[1].toUpperCase(), qty: Number(qty[1]) });
+      const numbers = input.match(/\b\d+\b/g) ?? [];
+      if (size && (qty || numbers.length === 1))
+        pairs.push({ size: size[1].toUpperCase(), qty: Number(qty?.[1] ?? numbers[0]) });
     }
     const ref =
       product?.id ||
@@ -74,7 +95,7 @@ export function extractWhatsAppLines(message: Message) {
   return { lines, unresolved };
 }
 
-export function projectWhatsAppLines(state: State, rows: DraftLine[]) {
+export function projectOrderLines(state: State, rows: DraftLine[]) {
   const stock = { ...state.stock };
   const shortfall: Record<string, number> = {};
   return rows.map((row) => {

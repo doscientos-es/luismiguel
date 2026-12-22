@@ -21,7 +21,7 @@ import { date, roles, time, type Role } from "./model";
 import { canAct, recordPath, visibleRecord } from "./navigation";
 import { useWorkspace } from "./store";
 import { Badge, Button, Field, Form, Modal, str } from "./ui";
-import { WhatsAppOrder } from "./whatsapp-order";
+import { OrderIntake } from "./whatsapp-order";
 import "./assistant.css";
 
 type Turn = { id: string; question: string; answer: Answer; time: string; applied?: boolean };
@@ -51,18 +51,13 @@ export function Assistant({
   const [contextEnabled, setContextEnabled] = useState(true);
   const [review, setReview] = useState("");
   const [copied, setCopied] = useState("");
-  const [whatsapp, setWhatsApp] = useState<string | null>(null);
+  const [intake, setIntake] = useState<{ initial?: string; text?: string } | null>(null);
   const history = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const id = pathname.split("/")[2] ?? "";
   const pageRef =
     contextEnabled && /^[A-Z]+-\d+$/.test(id) && visibleRecord(state, id) ? id : undefined;
   const canPrepare = canAct(state.role, "comercial", "administracion");
-  const openWhatsApp = (id?: string) => {
-    setWhatsApp(
-      state.messages.some((item) => item.id === id && item.channel === "WhatsApp") ? id! : "",
-    );
-  };
   const latest = turns.at(-1);
   const activeRef = latest?.answer.context?.ref ?? pageRef;
   const prompts =
@@ -84,8 +79,24 @@ export function Assistant({
   function send(text: string) {
     const content = text.trim();
     if (!content) return;
-    if (canPrepare && /whatsapp/i.test(content) && /pedido|prepara|convierte/i.test(content)) {
-      openWhatsApp(content.match(/MSG-\d+/i)?.[0].toUpperCase() ?? pageRef);
+    if (
+      canPrepare &&
+      /\b(prepara|convierte|crea)\b/i.test(content) &&
+      /\b(pedido|orden)\b/i.test(content)
+    ) {
+      const source = content.match(/MSG-\d+/i)?.[0].toUpperCase() ?? pageRef;
+      const message = state.messages.find(
+        (item) => item.id === source && (item.action === "Pedido" || item.channel === "WhatsApp"),
+      );
+      setIntake(
+        message
+          ? { initial: message.id }
+          : /whatsapp|bandeja/i.test(content) && !content.includes(":")
+            ? { initial: "" }
+            : {
+                text: content.includes(":") ? content.slice(content.indexOf(":") + 1).trim() : "",
+              },
+      );
       setQuestion("");
       return;
     }
@@ -115,8 +126,13 @@ export function Assistant({
 
   return (
     <Modal title="Asistente de operaciones" open onClose={onClose} wide className="assistant-modal">
-      {whatsapp !== null && canPrepare ? (
-        <WhatsAppOrder initial={whatsapp} back={() => setWhatsApp(null)} jump={jump} />
+      {intake && canPrepare ? (
+        <OrderIntake
+          initial={intake.initial}
+          initialText={intake.text}
+          back={() => setIntake(null)}
+          jump={jump}
+        />
       ) : (
         <div className="chat-layout">
           <aside className="chat-context" aria-label="Contexto del asistente">
@@ -132,8 +148,8 @@ export function Assistant({
               <Plus size={16} /> Nueva conversación
             </Button>
             {canPrepare && (
-              <Button variant="outline" size="sm" onPress={() => openWhatsApp(pageRef)}>
-                <MessageCircle size={15} /> Pedido de WhatsApp
+              <Button size="sm" onPress={() => setIntake({})}>
+                <MessageCircle size={15} /> Pegar texto
               </Button>
             )}
             <dl>

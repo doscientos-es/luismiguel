@@ -25,110 +25,102 @@ import {
 } from "./model";
 import { recordPath } from "./navigation";
 import { useWorkspace } from "./store";
-import { Badge, Button, Field, Form, IconButton, str } from "./ui";
-import { extractWhatsAppLines, projectWhatsAppLines, type DraftLine } from "./whatsapp-order-model";
+import { Badge, Button, Form, IconButton } from "./ui";
+import {
+  extractOrderLines,
+  inferOrderClient,
+  orderTextFragments,
+  projectOrderLines,
+  type DraftLine,
+} from "./whatsapp-order-model";
 import { registerOrder, requireThat } from "./workflows";
 import "./whatsapp-order.css";
 
-export function WhatsAppOrder({
+export function OrderIntake({
   initial,
+  initialText = "",
   back,
   jump,
 }: {
   initial?: string;
+  initialText?: string;
   back: () => void;
   jump: (path: string) => void;
 }) {
-  const { state, update } = useWorkspace();
-  const messages = state.messages.filter((item) => item.channel === "WhatsApp");
+  const { state } = useWorkspace();
+  const messages = state.messages.filter(
+    (item) => item.action === "Pedido" || item.channel === "WhatsApp",
+  );
   const [selected, setSelected] = useState(initial || "");
-  const [paste, setPaste] = useState(false);
-  const message = messages.find((item) => item.id === selected);
+  const [paste, setPaste] = useState(initial === undefined);
+  const [text, setText] = useState(initialText);
+  const [draft, setDraft] = useState<Message | null>(null);
+  const message = draft ?? messages.find((item) => item.id === selected);
+  function goBack() {
+    if (draft) {
+      setDraft(null);
+      setPaste(true);
+    } else if (selected) setSelected("");
+    else back();
+  }
   return (
-    <section className="wa-workbench" aria-label="Pedido desde WhatsApp">
+    <section className="wa-workbench" aria-label="Pedido desde texto">
       <header className="wa-header">
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={paste ? () => setPaste(false) : message ? () => setSelected("") : back}
-        >
-          <ArrowLeft size={15} /> {paste || message ? "Mensajes" : "Conversación"}
+        <Button variant="ghost" size="sm" onPress={goBack}>
+          <ArrowLeft size={15} /> {draft ? "Editar texto" : selected ? "Mensajes" : "Asistente"}
         </Button>
         <h2>
-          <MessageCircle size={16} /> Pedido desde WhatsApp
+          <MessageCircle size={16} /> Pedido desde texto
         </h2>
       </header>
-      {paste ? (
-        <div className="wa-picker">
-          <Form
-            submit="Preparar propuesta"
-            onSubmit={(form) => {
-              let id = "";
-              if (
-                update("", (draft) => {
-                  const text = str(form, "message");
-                  const client = clients.find((item) => item.id === str(form, "client"));
-                  requireThat(
-                    client && text && text.length <= 8000,
-                    "Selecciona un cliente y revisa el contenido del mensaje.",
-                  );
-                  const existing = draft.messages.find(
-                    (item) =>
-                      item.channel === "WhatsApp" &&
-                      item.client === client.id &&
-                      item.text === text,
-                  );
-                  if (existing) {
-                    id = existing.id;
-                    return;
-                  }
-                  id = nextId("MSG", draft.messages);
-                  draft.messages.unshift({
-                    id,
-                    name: client.contact,
-                    client: client.id,
-                    channel: "WhatsApp",
-                    subject: "Solicitud de pedido",
-                    text,
-                    date: now(),
-                    link: "",
-                    action: "Pedido",
-                    ref: "",
-                    qty: 0,
-                    read: true,
-                    replies: [],
-                    applied: false,
-                  });
-                })
-              ) {
-                setPaste(false);
-                setSelected(id);
-              }
-            }}
-          >
-            <Field
-              label="Cliente"
-              name="client"
-              options={[
-                { value: "", label: "Seleccionar cliente" },
-                ...clients.map((item) => ({ value: item.id, label: item.name })),
-              ]}
-              required
-            />
-            <Field label="Mensaje de WhatsApp" name="message" type="textarea" required />
-          </Form>
-        </div>
-      ) : message ? (
+      {message ? (
         <Review key={message.id + ":" + message.text} message={message} jump={jump} />
       ) : (
         <div className="wa-picker">
           <div className="wa-proposal-heading">
-            <h3>Selecciona un mensaje</h3>
-            <Button variant="outline" size="sm" onPress={() => setPaste(true)}>
-              <Plus size={15} /> Pegar mensaje
+            <h3>{paste ? "Pega el texto del pedido" : "Selecciona un mensaje"}</h3>
+            <Button variant="outline" size="sm" onPress={() => setPaste(!paste)}>
+              {paste ? "Elegir de la bandeja" : "Pegar texto"}
             </Button>
           </div>
-          {messages.length ? (
+          {paste ? (
+            <Form
+              submit="Preparar propuesta"
+              onSubmit={() => {
+                const original = text.trim();
+                if (!original) return;
+                setDraft({
+                  id: "",
+                  name: "Texto original",
+                  client: inferOrderClient(original),
+                  channel: "Texto pegado",
+                  subject: "Solicitud de pedido",
+                  text: original,
+                  date: now(),
+                  link: "",
+                  action: "Pedido",
+                  ref: "",
+                  qty: 0,
+                  read: true,
+                  replies: [],
+                  applied: false,
+                });
+              }}
+            >
+              <label className="field wa-paste">
+                <span>Texto del pedido</span>
+                <textarea
+                  autoFocus
+                  maxLength={8000}
+                  rows={6}
+                  required
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder="Para Nordic Workwear: 30 polos Atlas talla M y 20 talla L."
+                />
+              </label>
+            </Form>
+          ) : messages.length ? (
             messages.map((item) => (
               <button
                 type="button"
@@ -137,25 +129,21 @@ export function WhatsAppOrder({
                 onClick={() => setSelected(item.id)}
               >
                 <span className="wa-avatar">
-                  {item.name
-                    .split(" ")
-                    .slice(0, 2)
-                    .map((part) => part[0])
-                    .join("")}
+                  <MessageCircle size={16} />
                 </span>
                 <span>
                   <span>
                     {item.name} · {clientName(item.client)}
                   </span>
                   <small>
-                    {item.subject} · {date(item.date)}
+                    {item.channel} · {item.subject} · {date(item.date)}
                   </small>
                 </span>
                 {item.applied ? <Badge tone="green">Convertido</Badge> : <ArrowRight size={16} />}
               </button>
             ))
           ) : (
-            <p>No hay mensajes de WhatsApp en tu bandeja.</p>
+            <p>Aún no hay solicitudes de pedido en la bandeja.</p>
           )}
         </div>
       )}
@@ -165,14 +153,20 @@ export function WhatsAppOrder({
 
 function Review({ message, jump }: { message: Message; jump: (path: string) => void }) {
   const { state, update } = useWorkspace();
-  const [extraction] = useState(() => extractWhatsAppLines(message));
+  const [extraction] = useState(() => extractOrderLines(message));
   const [rows, setRows] = useState(extraction.lines);
   const [client, setClient] = useState(message.client);
   const [reviewed, setReviewed] = useState(false);
   const [reserve, setReserve] = useState(true);
   const [evidence, setEvidence] = useState("");
-  const created = message.applied ? message.link : "";
-  const projected = projectWhatsAppLines(state, rows);
+  const linked = message.id
+    ? message
+    : state.messages.find(
+        (item) =>
+          item.channel === "Texto pegado" && item.client === client && item.text === message.text,
+      );
+  const created = linked?.applied ? linked.link : "";
+  const projected = projectOrderLines(state, rows);
   const qty = projected.reduce((sum, item) => sum + (item.line?.qty ?? 0), 0);
   const immediate = projected.reduce((sum, item) => sum + item.immediate, 0);
   const amount = projected.reduce(
@@ -185,17 +179,38 @@ function Review({ message, jump }: { message: Message; jump: (path: string) => v
     );
   }
   function submit() {
-    update("Pedido registrado y enlazado al WhatsApp", (draft) => {
-      const current = draft.messages.find((item) => item.id === message.id);
-      requireThat(
-        current?.channel === "WhatsApp" && current.text === message.text,
-        "El mensaje ha cambiado. Vuelve a abrir la propuesta.",
-      );
-      const latest = projectWhatsAppLines(draft, rows);
+    update("Pedido registrado y enlazado al texto original", (draft) => {
+      requireThat(!extraction.unresolved.length || reviewed, "Revisa los fragmentos pendientes.");
+      const latest = projectOrderLines(draft, rows);
       requireThat(
         latest.length && latest.every((item) => item.line),
         "Completa el artículo, talla y cantidad de cada línea.",
       );
+      let current = message.id
+        ? draft.messages.find((item) => item.id === message.id)
+        : draft.messages.find(
+            (item) =>
+              item.channel === "Texto pegado" &&
+              item.client === client &&
+              item.text === message.text,
+          );
+      if (message.id)
+        requireThat(
+          current?.text === message.text,
+          "El mensaje ha cambiado. Vuelve a abrir la propuesta.",
+        );
+      if (!current) {
+        const customer = clients.find((item) => item.id === client);
+        requireThat(customer, "Selecciona un cliente.");
+        current = {
+          ...message,
+          id: nextId("MSG", draft.messages),
+          client,
+          name: customer.contact,
+          date: now(),
+        };
+        draft.messages.unshift(current);
+      }
       registerOrder(
         draft,
         {
@@ -204,7 +219,7 @@ function Review({ message, jump }: { message: Message; jump: (path: string) => v
           kind: "Nueva venta",
           priority: false,
           lines: latest.map((item) => item.line!),
-          note: "Solicitud recibida por WhatsApp · " + current.id,
+          note: "Solicitud original · " + current.id,
         },
         { source: current.id, allocate: reserve },
       );
@@ -220,12 +235,15 @@ function Review({ message, jump }: { message: Message; jump: (path: string) => v
           </span>
           <div>
             <span>{message.name}</span>
-            <small>WhatsApp · {date(message.date)}</small>
+            <small>
+              {message.channel}
+              {message.id ? " · " + date(message.date) : ""}
+            </small>
           </div>
         </div>
         <div className="wa-bubble">
           <p>
-            {message.text.split(/[\n;]/).map((line, index) => (
+            {orderTextFragments(message.text).map((line, index) => (
               <span key={index} data-match={evidence === line.trim() || undefined}>
                 {line}
                 {"\n"}
@@ -306,6 +324,11 @@ function Review({ message, jump }: { message: Message; jump: (path: string) => v
             </div>
           )}
           <div className="wa-lines">
+            {!rows.length && (
+              <p className="muted">
+                No hay líneas identificadas. Añade los artículos y cantidades que quieras incluir.
+              </p>
+            )}
             {projected.map((item, index) => (
               <div className="wa-line" key={item.id}>
                 <label>

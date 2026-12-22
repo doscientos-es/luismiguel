@@ -177,6 +177,9 @@
   display: grid;
   gap: 5px;
 }
+.wa-paste textarea {
+  min-height: 140px;
+}
 .wa-line {
   display: grid;
   grid-template-columns: minmax(120px, 1fr) 60px 66px auto;

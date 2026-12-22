@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { NewOrder } from "./commercial";
-import { WhatsAppOrder } from "./whatsapp-order";
+import { OrderIntake } from "./whatsapp-order";
 import {
   clientName,
   clients,
@@ -53,7 +53,12 @@ import {
 } from "./ui";
 import { addIssue, requireThat, setEta, task } from "./workflows";
 
-const icons = { WhatsApp: MessageCircle, Teams: MessagesSquare, Correo: Mail };
+const icons = {
+  WhatsApp: MessageCircle,
+  Teams: MessagesSquare,
+  Correo: Mail,
+  "Texto pegado": ClipboardList,
+};
 const roleOptions = Object.entries(roles).map(([value, label]) => ({ value, label }));
 const clientOptions = [
   allOption("Sin cliente asociado"),
@@ -87,10 +92,10 @@ export function Inbox({ id = "", suffix }: { id?: string; suffix?: string }) {
     selected.action === "Pedido" &&
     canAct(state.role, "comercial", "administracion")
   ) {
-    if (selected.channel === "WhatsApp")
+    if (selected.channel === "WhatsApp" || selected.channel === "Texto pegado")
       return (
         <div className="wa-workbench-page">
-          <WhatsAppOrder
+          <OrderIntake
             initial={selected.id}
             back={() => void go(recordPath(selected.id))}
             jump={(path) => void go(path)}
